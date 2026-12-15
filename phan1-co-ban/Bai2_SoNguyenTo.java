@@ -19,9 +19,6 @@ void main() {
     int n;
     while (true) {
         String nhap = IO.readln("Nhập n (n > 1): ");
-        if (nhap == null) {
-            return;
-        }
         try {
             n = Integer.parseInt(nhap.trim());
             if (n > 1) {
@@ -29,7 +26,7 @@ void main() {
             }
             IO.println("n phải lớn hơn 1, nhập lại");
         } catch (NumberFormatException e) {
-            IO.println(" Phải nhập số nguyên");
+            IO.println("Phải nhập số nguyên");
         }
     }
     int dem = 0;

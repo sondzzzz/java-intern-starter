@@ -16,9 +16,55 @@
 // ============================================================
 
 void main() {
-    // TODO: viết code ở đây
+    int n = nhapSoNguyen("Nhập số phần tử n (n > 0): ");
+    while (n <= 0) {
+        IO.println("n phải lớn hơn 0, vui lòng nhập lại.");
+        n = nhapSoNguyen("Nhập số phần tử n (n > 0): ");
+    }
+    int[] mang = new int[n];
+    for (int i = 0; i < n; i++) {
+        mang[i] = nhapSoNguyen("Nhập phần tử thứ " + (i + 1) + ": ");
+    }
+    int tong = 0;
+    int lonNhat = mang[0];
+    int nhoNhat = mang[0];
+    for (int i = 0; i < n; i++) {
+        tong = tong + mang[i];
+        if (mang[i] > lonNhat) {
+            lonNhat = mang[i];
+        }
+        if (mang[i] < nhoNhat) {
+            nhoNhat = mang[i];
+        }
+    }
+    double trungBinh = (double) tong / n;
+    IO.println("Tổng: " + tong + " | Lớn nhất: " + lonNhat + " | Nhỏ nhất: " + nhoNhat
+            + " | Trung bình: " + String.format("%.2f", trungBinh));
+    sapXepTangDan(mang);
+    IO.print("Sau khi sắp xếp:");
+    for (int i = 0; i < n; i++) {
+        IO.print(" " + mang[i]);
+    }
+    IO.println("");
+}
+int nhapSoNguyen(String loiNhac) {
+    while (true) {
+        try {
+            return Integer.parseInt(IO.readln(loiNhac).trim());
+        } catch (NumberFormatException e) {
+            IO.println("Vui lòng nhập số nguyên, thử lại.");
+        }
+    }
 }
 
 void sapXepTangDan(int[] mang) {
-    // TODO: tự viết thuật toán sắp xếp
+    for (int i = 0; i < mang.length - 1; i++) {
+        for (int j = 0; j < mang.length - 1 - i; j++) {
+            if (mang[j] > mang[j + 1]) {
+                int tam = mang[j];
+                mang[j] = mang[j + 1];
+                mang[j + 1] = tam;
+            }
+        }
+    }
 }
