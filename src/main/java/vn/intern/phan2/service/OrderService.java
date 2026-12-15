@@ -9,11 +9,11 @@ import vn.intern.phan2.repository.OrderRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * TODO - Nghiệp vụ đơn hàng. Đây là nơi chứa các QUY TẮC, còn repository chỉ lo lưu/đọc.
@@ -64,8 +64,11 @@ public class OrderService {
 
     /** Đổi trạng thái. Không có đơn -> báo lỗi. Đổi sai luồng -> báo lỗi (xem OrderStatus.canChangeTo). */
     public void changeStatus(String orderCode, OrderStatus next) {
-        Order order = orderRepository.findByCode(orderCode)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng: " + orderCode));
+        Optional<Order> found = orderRepository.findByCode(orderCode);
+        if (found.isEmpty()) {
+            throw new IllegalArgumentException("Không tìm thấy đơn hàng: " + orderCode);
+        }
+        Order order = found.get();
         order.changeStatus(next);
         orderRepository.save(order);
     }
@@ -86,7 +89,16 @@ public class OrderService {
                 result.add(order);
             }
         }
-        result.sort(Comparator.comparing(Order::getCreatedDate).reversed());
+
+        for (int i = 0; i < result.size() - 1; i++) {
+            for (int j = 0; j < result.size() - 1 - i; j++) {
+                if (result.get(j).getCreatedDate().isBefore(result.get(j + 1).getCreatedDate())) {
+                    Order temp = result.get(j);
+                    result.set(j, result.get(j + 1));
+                    result.set(j + 1, temp);
+                }
+            }
+        }
         return result;
     }
 
@@ -124,7 +136,10 @@ public class OrderService {
             if (order.getStatus() == OrderStatus.CANCELLED) {
                 continue;
             }
-            BigDecimal current = result.getOrDefault(order.getCustomerCode(), BigDecimal.ZERO);
+            BigDecimal current = result.get(order.getCustomerCode());
+            if (current == null) {
+                current = BigDecimal.ZERO;
+            }
             result.put(order.getCustomerCode(), current.add(order.getTotalAmount()));
         }
         return result;
@@ -138,19 +153,26 @@ public class OrderService {
                 continue;
             }
             for (OrderItem item : order.getItems()) {
-                int current = counts.getOrDefault(item.getProductCode(), 0);
+                Integer current = counts.get(item.getProductCode());
+                if (current == null) {
+                    current = 0;
+                }
                 counts.put(item.getProductCode(), current + item.getQuantity());
             }
         }
 
-        List<Map.Entry<String, Integer>> entries = new ArrayList<>(counts.entrySet());
-        entries.sort((a, b) -> b.getValue().compareTo(a.getValue()));
-
         Map<String, Integer> top5 = new LinkedHashMap<>();
-        int limit = Math.min(5, entries.size());
-        for (int i = 0; i < limit; i++) {
-            Map.Entry<String, Integer> entry = entries.get(i);
-            top5.put(entry.getKey(), entry.getValue());
+        for (int i = 0; i < 5 && !counts.isEmpty(); i++) {
+            String bestCode = null;
+            int bestQty = -1;
+            for (String code : counts.keySet()) {
+                if (counts.get(code) > bestQty) {
+                    bestQty = counts.get(code);
+                    bestCode = code;
+                }
+            }
+            top5.put(bestCode, bestQty);
+            counts.remove(bestCode);
         }
         return top5;
     }
