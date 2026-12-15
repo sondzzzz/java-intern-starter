@@ -15,6 +15,32 @@
 // ============================================================
 
 void main() {
-    // TODO: viết code ở đây
-    IO.println("Bài 1 chưa làm");
+    double a, b;
+    try {
+        a = Double.parseDouble(IO.readln("Nhập số thứ nhất: ").trim());
+        b = Double.parseDouble(IO.readln("Nhập số thứ hai: ").trim());
+    } catch (NumberFormatException e) {
+        IO.println("Vui lòng nhập số");
+        return;
+    }
+    String phepTinh = IO.readln("Nhập phép tính (+ - * /): ").trim();
+
+    double ketQua;
+    switch (phepTinh) {
+        case "+" -> ketQua = a + b;
+        case "-" -> ketQua = a - b;
+        case "*" -> ketQua = a * b;
+        case "/" -> {
+            if (b == 0) {
+                IO.println("Không thể chia cho 0");
+                return;
+            }
+            ketQua = a / b;
+        }
+        default -> {
+            IO.println("Phép tính không hợp lệ");
+            return;
+        }
+    }
+    IO.println(a + " " + phepTinh + " " + b + " = " + ketQua);
 }
