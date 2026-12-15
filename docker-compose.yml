@@ -1,0 +1,19 @@
+# Chạy Oracle Database Free trên máy cá nhân (dùng từ Phần 4)
+#   docker compose up -d        -> bật DB (lần đầu mất vài phút)
+#   docker compose logs -f      -> đợi tới khi thấy "DATABASE IS READY TO USE!"
+#   docker compose down         -> tắt DB (dữ liệu vẫn giữ trong volume)
+services:
+  oracle:
+    image: gvenzl/oracle-free:23-slim
+    container_name: oracle-intern
+    ports:
+      - "1521:1521"
+    environment:
+      ORACLE_PASSWORD: Admin123          # mật khẩu user SYS/SYSTEM
+      APP_USER: intern                   # user dùng cho bài tập
+      APP_USER_PASSWORD: Intern123
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+
+volumes:
+  oracle-data:

@@ -1,0 +1,12 @@
+target/
+.idea/
+*.iml
+.vscode/
+out/
+
+# File chứa mật khẩu DB, KHÔNG commit
+src/main/resources/db.properties
+
+# File sinh ra khi chạy bài tập
+*.log
+export/

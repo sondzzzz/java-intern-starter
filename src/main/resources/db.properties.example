@@ -1,0 +1,7 @@
+# Copy file này thành db.properties (cùng thư mục) rồi sửa cho đúng.
+# db.properties đã nằm trong .gitignore, KHÔNG commit mật khẩu lên Git.
+#
+# Giá trị dưới đây khớp với docker-compose.yml có sẵn trong project.
+db.url=jdbc:oracle:thin:@//localhost:1521/FREEPDB1
+db.user=intern
+db.password=Intern123
