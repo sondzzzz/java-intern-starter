@@ -15,12 +15,42 @@
 //
 // Bắt buộc: viết hàm  boolean laSoNguyenTo(int so)  và gọi nó trong main.
 // ============================================================
-
 void main() {
-    // TODO: viết code ở đây
+    int n;
+    while (true) {
+        String nhap = IO.readln("Nhập n (n > 1): ");
+        if (nhap == null) {
+            return;
+        }
+        try {
+            n = Integer.parseInt(nhap.trim());
+            if (n > 1) {
+                break;
+            }
+            IO.println("n phải lớn hơn 1, nhập lại");
+        } catch (NumberFormatException e) {
+            IO.println(" Phải nhập số nguyên");
+        }
+    }
+    int dem = 0;
+    for (int i = 2; i <= n; i++) {
+        if (laSoNguyenTo(i)) {
+            IO.print(i + " ");
+            dem++;
+        }
+    }
+    IO.println("");
+    IO.println("Có " + dem + " số nguyên tố");
 }
 
 boolean laSoNguyenTo(int so) {
-    // TODO: trả về true nếu so là số nguyên tố
-    return false;
+    if (so < 2) {
+        return false;
+    }
+    for (int i = 2; i * i <= so; i++) {
+        if (so % i == 0) {
+            return false;
+        }
+    }
+    return true;
 }
