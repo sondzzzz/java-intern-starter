@@ -1,11 +1,21 @@
 package vn.intern.phan2;
 
 import vn.intern.phan2.model.Customer;
+import vn.intern.phan2.model.Order;
+import vn.intern.phan2.model.OrderItem;
+import vn.intern.phan2.model.OrderStatus;
 import vn.intern.phan2.repository.CustomerRepository;
 import vn.intern.phan2.repository.InMemoryCustomerRepository;
 import vn.intern.phan2.repository.InMemoryOrderRepository;
 import vn.intern.phan2.repository.OrderRepository;
 import vn.intern.phan2.service.OrderService;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Chương trình quản lý đơn hàng (console).
@@ -97,23 +107,125 @@ public class App {
     private void taoDonHang() {
         // TODO: nhập mã đơn, mã khách hàng, rồi nhập từng item (nhập mã SP rỗng để dừng),
         //       gọi orderService.createOrder(...) và in đơn vừa tạo
-        IO.println("TODO");
+        String orderCode = IO.readln("Mã đơn hàng: ");
+        String customerCode = IO.readln("Mã khách hàng: ");
+
+        List<OrderItem> items = new ArrayList<>();
+        while (true) {
+            String productCode = IO.readln("Mã sản phẩm: ").trim();
+            if (productCode.isEmpty()) {
+                break;
+            }
+            String productName = IO.readln("Tên sản phẩm: ");
+            int quantity;
+            BigDecimal unitPrice;
+            try {
+                quantity = Integer.parseInt(IO.readln("Số lượng: ").trim());
+                unitPrice = new BigDecimal(IO.readln("Đơn giá: ").trim());
+            } catch (NumberFormatException e) {
+                IO.println("Số lượng và đơn giá phải là số, vui lòng nhập lại sản phẩm này.");
+                continue;
+            }
+            items.add(new OrderItem(productCode, productName, quantity, unitPrice));
+        }
+
+        Order order = orderService.createOrder(orderCode, customerCode, items);
+        IO.println("Đã tạo đơn: " + order);
+        for (OrderItem item : order.getItems()) {
+            IO.println("  - " + item);
+        }
     }
 
     private void doiTrangThai() {
         // TODO: nhập mã đơn và trạng thái mới, gọi orderService.changeStatus(...)
         //       Gợi ý: OrderStatus.valueOf("PAID") đổi chuỗi sang enum
-        IO.println("TODO");
+        String orderCode = IO.readln("Mã đơn hàng: ");
+        String statusText = IO.readln("Trạng thái mới (PAID / SHIPPING / DONE / CANCELLED): ").trim().toUpperCase();
+
+        OrderStatus next;
+        try {
+            next = OrderStatus.valueOf(statusText);
+        } catch (IllegalArgumentException e) {
+            IO.println("Trạng thái không hợp lệ");
+            return;
+        }
+
+        orderService.changeStatus(orderCode, next);
+        IO.println("Đã đổi trạng thái đơn " + orderCode.trim().toUpperCase() + " sang " + next.getLabel());
     }
 
     private void timKiem() {
         // TODO: menu con: tìm theo khoảng ngày / theo trạng thái / theo khách hàng
         //       Gợi ý: LocalDate.parse("2026-12-01") đổi chuỗi yyyy-MM-dd sang ngày
-        IO.println("TODO");
+        IO.println("1. Tìm theo khoảng ngày");
+        IO.println("2. Tìm theo trạng thái");
+        IO.println("3. Tìm theo khách hàng");
+        String chon = IO.readln("Chọn kiểu tìm kiếm: ").trim();
+
+        List<Order> ketQua;
+        switch (chon) {
+            case "1" -> {
+                LocalDate from;
+                LocalDate to;
+                try {
+                    from = LocalDate.parse(IO.readln("Từ ngày (yyyy-MM-dd): ").trim());
+                    to = LocalDate.parse(IO.readln("Đến ngày (yyyy-MM-dd): ").trim());
+                } catch (DateTimeParseException e) {
+                    IO.println("Ngày không hợp lệ (đúng dạng yyyy-MM-dd)");
+                    return;
+                }
+                ketQua = orderService.searchByCreatedDate(from, to);
+            }
+            case "2" -> {
+                String statusText = IO.readln("Trạng thái (NEW / PAID / SHIPPING / DONE / CANCELLED): ").trim().toUpperCase();
+                OrderStatus status;
+                try {
+                    status = OrderStatus.valueOf(statusText);
+                } catch (IllegalArgumentException e) {
+                    IO.println("Trạng thái không hợp lệ");
+                    return;
+                }
+                ketQua = orderService.searchByStatus(status);
+            }
+            case "3" -> {
+                String customerCode = IO.readln("Mã khách hàng: ");
+                ketQua = orderService.searchByCustomer(customerCode);
+            }
+            default -> {
+                IO.println("Lựa chọn không hợp lệ");
+                return;
+            }
+        }
+
+        if (ketQua.isEmpty()) {
+            IO.println("Không tìm thấy đơn hàng nào");
+            return;
+        }
+        for (Order o : ketQua) {
+            IO.println(o);
+        }
     }
 
     private void thongKe() {
         // TODO: in doanh thu theo khách hàng và top 5 sản phẩm
-        IO.println("TODO");
+        IO.println("--- Doanh thu theo khách hàng ---");
+        Map<String, BigDecimal> doanhThu = orderService.revenueByCustomer();
+        if (doanhThu.isEmpty()) {
+            IO.println("Chưa có dữ liệu doanh thu");
+        } else {
+            for (String maKH : doanhThu.keySet()) {
+                IO.println(maKH + ": " + doanhThu.get(maKH));
+            }
+        }
+
+        IO.println("--- Top 5 sản phẩm bán chạy ---");
+        Map<String, Integer> top5 = orderService.top5Products();
+        if (top5.isEmpty()) {
+            IO.println("Chưa có dữ liệu sản phẩm");
+        } else {
+            for (String maSP : top5.keySet()) {
+                IO.println(maSP + ": " + top5.get(maSP));
+            }
+        }
     }
 }
