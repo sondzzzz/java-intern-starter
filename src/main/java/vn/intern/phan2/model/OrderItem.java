@@ -20,17 +20,70 @@ import java.math.BigDecimal;
 public class OrderItem {
 
     private Long id;              // khóa chính trong DB (Phần 4)
-    private String productCode;
-    private String productName;
-    private int quantity;
-    private BigDecimal unitPrice;
+    private final String productCode;
+    private final String productName;
+    private final int quantity;
+    private final BigDecimal unitPrice;
 
     // TODO: constructor
 
+    public OrderItem(String productCode, String productName, int quantity, BigDecimal unitPrice) {
+        if (productCode == null || productCode.isBlank()) {
+            throw new IllegalArgumentException("Mã sản phẩm không được để trống");
+        }
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Số lượng phải lớn hơn 0");
+        }
+        if (unitPrice == null || unitPrice.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Đơn giá không được âm");
+        }
+        this.productCode = productCode.trim().toUpperCase();
+        this.productName = productName == null ? "" : productName.trim();
+        this.quantity = quantity;
+        this.unitPrice = unitPrice;
+    }
+
+    public OrderItem(Long id, String productCode, String productName, int quantity, BigDecimal unitPrice) {
+        this.id = id;
+        this.productCode = productCode;
+        this.productName = productName;
+        this.quantity = quantity;
+        this.unitPrice = unitPrice;
+    }
+
     // TODO: getter
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getProductCode() {
+        return productCode;
+    }
+
+    public String getProductName() {
+        return productName;
+    }
+
+    public int getQuantity() {
+        return quantity;
+    }
+
+    public BigDecimal getUnitPrice() {
+        return unitPrice;
+    }
 
     public BigDecimal getAmount() {
         // TODO: quantity x unitPrice
-        throw new UnsupportedOperationException("TODO");
+        return unitPrice.multiply(BigDecimal.valueOf(quantity));
+    }
+
+    @Override
+    public String toString() {
+        return productCode + " - " + productName + " x " + quantity + " x " + unitPrice + " = " + getAmount();
     }
 }
