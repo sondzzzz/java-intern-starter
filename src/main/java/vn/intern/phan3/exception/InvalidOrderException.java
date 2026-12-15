@@ -9,4 +9,7 @@ package vn.intern.phan3.exception;
  */
 public class InvalidOrderException extends RuntimeException {
     // TODO
+    public InvalidOrderException(String message) {
+        super(message);
+    }
 }

@@ -9,6 +9,8 @@ import vn.intern.phan2.repository.InMemoryCustomerRepository;
 import vn.intern.phan2.repository.InMemoryOrderRepository;
 import vn.intern.phan2.repository.OrderRepository;
 import vn.intern.phan2.service.OrderService;
+import vn.intern.phan3.exception.InvalidOrderException;
+import vn.intern.phan3.exception.OrderNotFoundException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -64,6 +66,10 @@ public class App {
                     }
                     default -> IO.println("Lựa chọn không hợp lệ");
                 }
+            } catch (OrderNotFoundException e) {
+                IO.println("Không tìm thấy đơn hàng: " + e.getOrderCode());
+            } catch (InvalidOrderException e) {
+                IO.println("Đơn hàng không hợp lệ: " + e.getMessage());
             } catch (IllegalArgumentException | IllegalStateException e) {
                 IO.println("Lỗi: " + e.getMessage());
             }

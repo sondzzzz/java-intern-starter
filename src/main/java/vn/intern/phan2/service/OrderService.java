@@ -5,6 +5,8 @@ import vn.intern.phan2.model.OrderItem;
 import vn.intern.phan2.model.OrderStatus;
 import vn.intern.phan2.repository.CustomerRepository;
 import vn.intern.phan2.repository.OrderRepository;
+import vn.intern.phan3.exception.InvalidOrderException;
+import vn.intern.phan3.exception.OrderNotFoundException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -42,16 +44,16 @@ public class OrderService {
      */
     public Order createOrder(String orderCode, String customerCode, List<OrderItem> items) {
         if (orderCode == null || orderCode.isBlank()) {
-            throw new IllegalArgumentException("Mã đơn hàng không được để trống");
+            throw new InvalidOrderException("Mã đơn hàng không được để trống");
         }
         if (orderRepository.findByCode(orderCode).isPresent()) {
-            throw new IllegalArgumentException("Mã đơn hàng đã tồn tại: " + orderCode.trim().toUpperCase());
+            throw new InvalidOrderException("Mã đơn hàng đã tồn tại: " + orderCode.trim().toUpperCase());
         }
         if (customerCode == null || customerRepository.findByCode(customerCode).isEmpty()) {
-            throw new IllegalArgumentException("Không tìm thấy khách hàng: " + customerCode);
+            throw new InvalidOrderException("Không tìm thấy khách hàng: " + customerCode);
         }
         if (items == null || items.isEmpty()) {
-            throw new IllegalArgumentException("Đơn hàng phải có ít nhất 1 sản phẩm");
+            throw new InvalidOrderException("Đơn hàng phải có ít nhất 1 sản phẩm");
         }
 
         Order order = new Order(orderCode, customerCode);
@@ -66,20 +68,24 @@ public class OrderService {
     public void changeStatus(String orderCode, OrderStatus next) {
         Optional<Order> found = orderRepository.findByCode(orderCode);
         if (found.isEmpty()) {
-            throw new IllegalArgumentException("Không tìm thấy đơn hàng: " + orderCode);
+            throw new OrderNotFoundException(orderCode);
         }
         Order order = found.get();
-        order.changeStatus(next);
+        try {
+            order.changeStatus(next);
+        } catch (IllegalStateException e) {
+            throw new InvalidOrderException(e.getMessage());
+        }
         orderRepository.save(order);
     }
 
     /** Đơn có ngày tạo từ đầu ngày "from" đến hết ngày "to" (lấy cả 2 ngày). Mới nhất lên trước. */
     public List<Order> searchByCreatedDate(LocalDate from, LocalDate to) {
         if (from == null || to == null) {
-            throw new IllegalArgumentException("Từ ngày và đến ngày không được để trống");
+            throw new InvalidOrderException("Từ ngày và đến ngày không được để trống");
         }
         if (from.isAfter(to)) {
-            throw new IllegalArgumentException("Từ ngày không được lớn hơn đến ngày");
+            throw new InvalidOrderException("Từ ngày không được lớn hơn đến ngày");
         }
 
         List<Order> result = new ArrayList<>();
@@ -104,7 +110,7 @@ public class OrderService {
 
     public List<Order> searchByStatus(OrderStatus status) {
         if (status == null) {
-            throw new IllegalArgumentException("Trạng thái không được để trống");
+            throw new InvalidOrderException("Trạng thái không được để trống");
         }
         List<Order> result = new ArrayList<>();
         for (Order order : orderRepository.findAll()) {
@@ -117,7 +123,7 @@ public class OrderService {
 
     public List<Order> searchByCustomer(String customerCode) {
         if (customerCode == null || customerCode.isBlank()) {
-            throw new IllegalArgumentException("Mã khách hàng không được để trống");
+            throw new InvalidOrderException("Mã khách hàng không được để trống");
         }
         String code = customerCode.trim().toUpperCase();
         List<Order> result = new ArrayList<>();
