@@ -10,6 +10,7 @@ import vn.intern.phan3.exception.OrderNotFoundException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -43,11 +44,16 @@ public class OrderService {
      *  - Có ít nhất 1 item.
      */
     public Order createOrder(String orderCode, String customerCode, List<OrderItem> items) {
+        return createOrder(orderCode, customerCode, items, LocalDateTime.now());
+    }
+
+    public Order createOrder(String orderCode, String customerCode, List<OrderItem> items, LocalDateTime createdDate) {
         if (orderCode == null || orderCode.isBlank()) {
             throw new InvalidOrderException("Mã đơn hàng không được để trống");
         }
-        if (orderRepository.findByCode(orderCode).isPresent()) {
-            throw new InvalidOrderException("Mã đơn hàng đã tồn tại: " + orderCode.trim().toUpperCase());
+        String normalizedOrderCode = orderCode.trim().toUpperCase();
+        if (orderRepository.findByCode(normalizedOrderCode).isPresent()) {
+            throw new InvalidOrderException("Mã đơn hàng đã tồn tại: " + normalizedOrderCode);
         }
         if (customerCode == null || customerRepository.findByCode(customerCode).isEmpty()) {
             throw new InvalidOrderException("Không tìm thấy khách hàng: " + customerCode);
@@ -55,8 +61,12 @@ public class OrderService {
         if (items == null || items.isEmpty()) {
             throw new InvalidOrderException("Đơn hàng phải có ít nhất 1 sản phẩm");
         }
+        if (createdDate == null) {
+            createdDate = LocalDateTime.now();
+        }
 
-        Order order = new Order(orderCode, customerCode);
+        Order order = new Order(null, normalizedOrderCode, customerCode.trim().toUpperCase(),
+                OrderStatus.NEW, createdDate);
         for (OrderItem item : items) {
             order.addItem(item);
         }
