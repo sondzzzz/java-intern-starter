@@ -4,11 +4,11 @@ import vn.intern.phan2.model.Customer;
 import vn.intern.phan2.model.Order;
 import vn.intern.phan2.model.OrderItem;
 import vn.intern.phan2.repository.CustomerRepository;
-import vn.intern.phan2.repository.InMemoryCustomerRepository;
-import vn.intern.phan2.repository.InMemoryOrderRepository;
 import vn.intern.phan2.repository.OrderRepository;
 import vn.intern.phan2.service.OrderService;
 import vn.intern.phan3.exception.InvalidOrderException;
+import vn.intern.phan4.JdbcCustomerRepository;
+import vn.intern.phan4.JdbcOrderRepository;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -137,12 +137,12 @@ public class OrderCsvImporter {
     }
 
     public static void main(String[] args) throws IOException {
-        CustomerRepository customerRepository = new InMemoryCustomerRepository();
+        CustomerRepository customerRepository = new JdbcCustomerRepository();
         customerRepository.save(new Customer("KH001", "Nguyễn Văn An", "0901234567"));
         customerRepository.save(new Customer("KH002", "Trần Thị Bình", "0912345678"));
         customerRepository.save(new Customer("KH003", "Lê Văn Cường", "0987654321"));
 
-        OrderRepository orderRepository = new InMemoryOrderRepository();
+        OrderRepository orderRepository = new JdbcOrderRepository();
         OrderService orderService = new OrderService(orderRepository, customerRepository);
         OrderCsvImporter importer = new OrderCsvImporter(orderService);
 

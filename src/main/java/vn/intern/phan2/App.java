@@ -5,13 +5,13 @@ import vn.intern.phan2.model.Order;
 import vn.intern.phan2.model.OrderItem;
 import vn.intern.phan2.model.OrderStatus;
 import vn.intern.phan2.repository.CustomerRepository;
-import vn.intern.phan2.repository.InMemoryCustomerRepository;
-import vn.intern.phan2.repository.InMemoryOrderRepository;
 import vn.intern.phan2.repository.OrderRepository;
 import vn.intern.phan2.service.OrderService;
 import vn.intern.phan3.OrderCsvExporter;
 import vn.intern.phan3.exception.InvalidOrderException;
 import vn.intern.phan3.exception.OrderNotFoundException;
+import vn.intern.phan4.JdbcCustomerRepository;
+import vn.intern.phan4.JdbcOrderRepository;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -32,8 +32,8 @@ import java.util.Map;
  */
 public class App {
 
-    private final CustomerRepository customerRepository = new InMemoryCustomerRepository();
-    private final OrderRepository orderRepository = new InMemoryOrderRepository();
+    private final CustomerRepository customerRepository = new JdbcCustomerRepository();
+    private final OrderRepository orderRepository = new JdbcOrderRepository();
     private final OrderService orderService = new OrderService(orderRepository, customerRepository);
     private final OrderCsvExporter orderCsvExporter = new OrderCsvExporter();
 
