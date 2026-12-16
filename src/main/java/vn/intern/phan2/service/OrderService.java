@@ -11,12 +11,12 @@ import vn.intern.phan3.exception.OrderNotFoundException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * TODO - Nghiệp vụ đơn hàng. Đây là nơi chứa các QUY TẮC, còn repository chỉ lo lưu/đọc.
@@ -98,37 +98,20 @@ public class OrderService {
             throw new InvalidOrderException("Từ ngày không được lớn hơn đến ngày");
         }
 
-        List<Order> result = new ArrayList<>();
-        for (Order order : orderRepository.findAll()) {
-            LocalDate createdDay = order.getCreatedDate().toLocalDate();
-            if (!createdDay.isBefore(from) && !createdDay.isAfter(to)) {
-                result.add(order);
-            }
-        }
-
-        for (int i = 0; i < result.size() - 1; i++) {
-            for (int j = 0; j < result.size() - 1 - i; j++) {
-                if (result.get(j).getCreatedDate().isBefore(result.get(j + 1).getCreatedDate())) {
-                    Order temp = result.get(j);
-                    result.set(j, result.get(j + 1));
-                    result.set(j + 1, temp);
-                }
-            }
-        }
-        return result;
+        return orderRepository.findAll().stream()
+                .filter(order -> !order.getCreatedDate().toLocalDate().isBefore(from))
+                .filter(order -> !order.getCreatedDate().toLocalDate().isAfter(to))
+                .sorted(Comparator.comparing(Order::getCreatedDate).reversed())
+                .toList();
     }
 
     public List<Order> searchByStatus(OrderStatus status) {
         if (status == null) {
             throw new InvalidOrderException("Trạng thái không được để trống");
         }
-        List<Order> result = new ArrayList<>();
-        for (Order order : orderRepository.findAll()) {
-            if (order.getStatus() == status) {
-                result.add(order);
-            }
-        }
-        return result;
+        return orderRepository.findAll().stream()
+                .filter(order -> order.getStatus() == status)
+                .toList();
     }
 
     public List<Order> searchByCustomer(String customerCode) {
@@ -136,60 +119,38 @@ public class OrderService {
             throw new InvalidOrderException("Mã khách hàng không được để trống");
         }
         String code = customerCode.trim().toUpperCase();
-        List<Order> result = new ArrayList<>();
-        for (Order order : orderRepository.findAll()) {
-            if (order.getCustomerCode().equalsIgnoreCase(code)) {
-                result.add(order);
-            }
-        }
-        return result;
+        return orderRepository.findAll().stream()
+                .filter(order -> order.getCustomerCode().equalsIgnoreCase(code))
+                .toList();
     }
 
     /** Doanh thu theo khách hàng: mã khách hàng -> tổng tiền các đơn (bỏ qua đơn CANCELLED). */
     public Map<String, BigDecimal> revenueByCustomer() {
-        Map<String, BigDecimal> result = new LinkedHashMap<>();
-        for (Order order : orderRepository.findAll()) {
-            if (order.getStatus() == OrderStatus.CANCELLED) {
-                continue;
-            }
-            BigDecimal current = result.get(order.getCustomerCode());
-            if (current == null) {
-                current = BigDecimal.ZERO;
-            }
-            result.put(order.getCustomerCode(), current.add(order.getTotalAmount()));
-        }
-        return result;
+        return orderRepository.findAll().stream()
+                .filter(order -> order.getStatus() != OrderStatus.CANCELLED)
+                .collect(Collectors.toMap(
+                        Order::getCustomerCode,
+                        Order::getTotalAmount,
+                        BigDecimal::add,
+                        LinkedHashMap::new));
     }
 
     /** 5 sản phẩm bán nhiều nhất: mã sản phẩm -> tổng số lượng, sắp xếp giảm dần. */
     public Map<String, Integer> top5Products() {
-        Map<String, Integer> counts = new HashMap<>();
-        for (Order order : orderRepository.findAll()) {
-            if (order.getStatus() == OrderStatus.CANCELLED) {
-                continue;
-            }
-            for (OrderItem item : order.getItems()) {
-                Integer current = counts.get(item.getProductCode());
-                if (current == null) {
-                    current = 0;
-                }
-                counts.put(item.getProductCode(), current + item.getQuantity());
-            }
-        }
+        Map<String, Integer> counts = orderRepository.findAll().stream()
+                .filter(order -> order.getStatus() != OrderStatus.CANCELLED)
+                .flatMap(order -> order.getItems().stream())
+                .collect(Collectors.groupingBy(
+                        OrderItem::getProductCode,
+                        Collectors.summingInt(OrderItem::getQuantity)));
 
-        Map<String, Integer> top5 = new LinkedHashMap<>();
-        for (int i = 0; i < 5 && !counts.isEmpty(); i++) {
-            String bestCode = null;
-            int bestQty = -1;
-            for (String code : counts.keySet()) {
-                if (counts.get(code) > bestQty) {
-                    bestQty = counts.get(code);
-                    bestCode = code;
-                }
-            }
-            top5.put(bestCode, bestQty);
-            counts.remove(bestCode);
-        }
-        return top5;
+        return counts.entrySet().stream()
+                .sorted((a, b) -> b.getValue().compareTo(a.getValue()))
+                .limit(5)
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        Map.Entry::getValue,
+                        (a, b) -> a,
+                        LinkedHashMap::new));
     }
 }
