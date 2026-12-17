@@ -97,21 +97,32 @@ public class JdbcOrderRepository implements OrderRepository {
         String code = orderCode.trim().toUpperCase();
 
         try (Connection conn = Database.getConnection()) {
-            Long orderId = findOrderId(conn, code);
-            if (orderId == null) {
-                return false;
-            }
+            conn.setAutoCommit(false);
+            try {
+                Long orderId = findOrderId(conn, code);
+                if (orderId == null) {
+                    conn.rollback();
+                    return false;
+                }
 
-            try (PreparedStatement psItem = conn.prepareStatement(
-                    "DELETE FROM SALE_ORDER_ITEM WHERE ORDER_ID = ?")) {
-                psItem.setLong(1, orderId);
-                psItem.executeUpdate();
-            }
+                try (PreparedStatement psItem = conn.prepareStatement(
+                        "DELETE FROM SALE_ORDER_ITEM WHERE ORDER_ID = ?")) {
+                    psItem.setLong(1, orderId);
+                    psItem.executeUpdate();
+                }
 
-            try (PreparedStatement psOrder = conn.prepareStatement(
-                    "DELETE FROM SALE_ORDER WHERE ORDER_ID = ?")) {
-                psOrder.setLong(1, orderId);
-                return psOrder.executeUpdate() > 0;
+                boolean deleted;
+                try (PreparedStatement psOrder = conn.prepareStatement(
+                        "DELETE FROM SALE_ORDER WHERE ORDER_ID = ?")) {
+                    psOrder.setLong(1, orderId);
+                    deleted = psOrder.executeUpdate() > 0;
+                }
+
+                conn.commit();
+                return deleted;
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
             }
         } catch (SQLException e) {
             throw new RuntimeException("Lỗi khi xóa đơn hàng " + orderCode, e);
@@ -127,39 +138,48 @@ public class JdbcOrderRepository implements OrderRepository {
                 + "VALUES (SEQ_SALE_ORDER_ITEM.NEXTVAL, ?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = Database.getConnection()) {
-            long customerId = findCustomerId(conn, order.getCustomerCode());
+            conn.setAutoCommit(false);
+            try {
+                long customerId = findCustomerId(conn, order.getCustomerCode());
 
-            try (PreparedStatement psOrder = conn.prepareStatement(insertOrderSql, new String[]{"ORDER_ID"})) {
-                psOrder.setString(1, order.getOrderCode());
-                psOrder.setLong(2, customerId);
-                psOrder.setString(3, order.getStatus().name());
-                psOrder.setBigDecimal(4, order.getTotalAmount());
-                psOrder.setObject(5, order.getCreatedDate());
-                psOrder.executeUpdate();
+                try (PreparedStatement psOrder = conn.prepareStatement(insertOrderSql, new String[]{"ORDER_ID"})) {
+                    psOrder.setString(1, order.getOrderCode());
+                    psOrder.setLong(2, customerId);
+                    psOrder.setString(3, order.getStatus().name());
+                    psOrder.setBigDecimal(4, order.getTotalAmount());
+                    psOrder.setObject(5, order.getCreatedDate());
+                    psOrder.executeUpdate();
 
-                try (ResultSet keys = psOrder.getGeneratedKeys()) {
-                    if (keys.next()) {
-                        order.setId(keys.getLong(1));
-                    }
-                }
-            }
-
-            for (OrderItem item : order.getItems()) {
-                try (PreparedStatement psItem = conn.prepareStatement(insertItemSql, new String[]{"ITEM_ID"})) {
-                    psItem.setLong(1, order.getId());
-                    psItem.setString(2, item.getProductCode());
-                    psItem.setString(3, item.getProductName());
-                    psItem.setInt(4, item.getQuantity());
-                    psItem.setBigDecimal(5, item.getUnitPrice());
-                    psItem.setBigDecimal(6, item.getAmount());
-                    psItem.executeUpdate();
-
-                    try (ResultSet keys = psItem.getGeneratedKeys()) {
+                    try (ResultSet keys = psOrder.getGeneratedKeys()) {
                         if (keys.next()) {
-                            item.setId(keys.getLong(1));
+                            order.setId(keys.getLong(1));
                         }
                     }
                 }
+
+                for (OrderItem item : order.getItems()) {
+                    try (PreparedStatement psItem = conn.prepareStatement(insertItemSql, new String[]{"ITEM_ID"})) {
+                        psItem.setLong(1, order.getId());
+                        psItem.setString(2, item.getProductCode());
+                        psItem.setString(3, item.getProductName());
+                        psItem.setInt(4, item.getQuantity());
+                        psItem.setBigDecimal(5, item.getUnitPrice());
+                        psItem.setBigDecimal(6, item.getAmount());
+                        psItem.executeUpdate();
+
+                        try (ResultSet keys = psItem.getGeneratedKeys()) {
+                            if (keys.next()) {
+                                item.setId(keys.getLong(1));
+                            }
+                        }
+                    }
+                }
+
+                conn.commit();
+            } catch (SQLException | RuntimeException e) {
+                conn.rollback();
+                order.setId(null);
+                throw e;
             }
         } catch (SQLException e) {
             throw new RuntimeException("Lỗi khi thêm đơn hàng " + order.getOrderCode(), e);
