@@ -1,9 +1,11 @@
 package vn.intern.phan4;
 
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
@@ -24,17 +26,28 @@ import java.util.Properties;
  */
 public final class Database {
 
-    private static final Properties PROPS = loadProperties();
+    private static final HikariDataSource DATA_SOURCE = createDataSource();
 
     private Database() {
         // class tiện ích, không cho tạo object
     }
 
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(
-                PROPS.getProperty("db.url"),
-                PROPS.getProperty("db.user"),
-                PROPS.getProperty("db.password"));
+        return DATA_SOURCE.getConnection();
+    }
+
+    private static HikariDataSource createDataSource() {
+        Properties props = loadProperties();
+        HikariConfig config = new HikariConfig();
+        config.setJdbcUrl(props.getProperty("db.url"));
+        config.setUsername(props.getProperty("db.user"));
+        config.setPassword(props.getProperty("db.password"));
+        config.setMaximumPoolSize(10);
+        config.setPoolName("oracle-intern-pool");
+
+        HikariDataSource ds = new HikariDataSource(config);
+        Runtime.getRuntime().addShutdownHook(new Thread(ds::close));
+        return ds;
     }
 
     private static Properties loadProperties() {

@@ -90,3 +90,22 @@ Thông tin kết nối (DBeaver):
 | `ORA-00942: table or view does not exist` | Chưa chạy `sql/01_tao_bang.sql`. |
 | Tiếng Việt in ra màn hình thành dấu `?` (Windows cmd) | Gõ `chcp 65001` trước khi chạy, hoặc dùng Windows Terminal / console của IntelliJ. |
 | Tiếng Việt trong DB bị lỗi font | Chạy SQL bằng DBeaver, hoặc thêm `-e NLS_LANG=AMERICAN_AMERICA.AL32UTF8` như lệnh trên. |
+
+## Kết quả đo thời gian (Phần 5)
+
+### 1. Sinh dữ liệu lớn (`BatchInsertDemo`)
+
+| Bước / Cách thực hiện | Khối lượng dữ liệu | Thời gian |
+| --- | --- | --- |
+| Tạo khách hàng bằng batch | 1.000 khách hàng | 147 ms |
+| Cách 1: từng dòng, `auto-commit = true` | 1.000 đơn (3.013 item) | 7.762 ms |
+| Cách 2: từng dòng, `commit` cuối | 1.000 đơn (3.013 item) | 2.089 ms |
+| Cách 3: batch 1.000 dòng, `commit` cuối | 1.000 đơn (3.013 item) | 269 ms |
+| Cách 3: nạp bộ dữ liệu lớn chính thức | 100.000 đơn (300.296 item) | 21.050 ms |
+
+### 2. Connection Pool (`ConnectionPoolBenchmark` — 1.000 lần tìm kiếm)
+
+| Cách lấy `Connection` | Tổng thời gian | Trung bình / lần |
+| --- | --- | --- |
+| Trước: `DriverManager` | 72.622 ms | 72,62 ms |
+| Sau: `HikariCP` (`maximumPoolSize = 10`) | 9.670 ms | 9,67 ms |

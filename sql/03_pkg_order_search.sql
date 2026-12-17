@@ -37,24 +37,45 @@ CREATE OR REPLACE PACKAGE BODY PKG_ORDER_SEARCH AS
         o_total        OUT NUMBER,
         o_cursor       OUT SYS_REFCURSOR
     ) AS
+        v_from_date    DATE          := TRUNC(p_from_date);
+        v_to_date_next DATE          := TRUNC(p_to_date) + 1;
+        v_order_code   VARCHAR2(100) := UPPER(TRIM(p_order_code));
+        v_status       VARCHAR2(20)  := UPPER(TRIM(p_status));
+        v_product_code VARCHAR2(20)  := UPPER(TRIM(p_product_code));
     BEGIN
-        -- TODO 1: đếm tổng số đơn thỏa điều kiện, gán vào o_total
-        --         SELECT COUNT(*) INTO o_total FROM SALE_ORDER o WHERE ...
+        SELECT COUNT(*)
+        INTO o_total
+        FROM SALE_ORDER o
+        WHERE o.CREATED_DATE >= v_from_date
+          AND o.CREATED_DATE < v_to_date_next
+          AND (v_order_code IS NULL OR UPPER(o.ORDER_CODE) LIKE v_order_code || '%')
+          AND (v_status IS NULL OR o.STATUS = v_status)
+          AND (v_product_code IS NULL OR EXISTS (
+                SELECT 1 FROM SALE_ORDER_ITEM i
+                WHERE i.ORDER_ID = o.ORDER_ID AND i.PRODUCT_CODE = v_product_code
+          ));
 
-        -- TODO 2: mở cursor lấy dữ liệu đã phân trang
-        --         OPEN o_cursor FOR
-        --             SELECT ... FROM SALE_ORDER o LEFT JOIN CUSTOMER c ON ...
-        --             WHERE ...
-        --             ORDER BY o.CREATED_DATE DESC, o.ORDER_ID DESC
-        --             OFFSET p_offset ROWS FETCH NEXT p_limit ROWS ONLY;
-        --
-        -- Gợi ý lọc theo tham số có thể NULL:
-        --   AND (p_status IS NULL OR o.STATUS = p_status)
-        -- Gợi ý lọc theo sản phẩm (dùng EXISTS, không JOIN, để không bị nhân bản dòng):
-        --   AND (p_product_code IS NULL OR EXISTS (
-        --          SELECT 1 FROM SALE_ORDER_ITEM i
-        --          WHERE i.ORDER_ID = o.ORDER_ID AND i.PRODUCT_CODE = p_product_code))
-        NULL;
+        OPEN o_cursor FOR
+            SELECT o.ORDER_ID,
+                   o.ORDER_CODE,
+                   c.CUSTOMER_CODE,
+                   c.FULL_NAME,
+                   o.STATUS,
+                   o.TOTAL_AMOUNT,
+                   (SELECT COUNT(*) FROM SALE_ORDER_ITEM i WHERE i.ORDER_ID = o.ORDER_ID) AS ITEM_COUNT,
+                   o.CREATED_DATE
+            FROM SALE_ORDER o
+            LEFT JOIN CUSTOMER c ON o.CUSTOMER_ID = c.CUSTOMER_ID
+            WHERE o.CREATED_DATE >= v_from_date
+              AND o.CREATED_DATE < v_to_date_next
+              AND (v_order_code IS NULL OR UPPER(o.ORDER_CODE) LIKE v_order_code || '%')
+              AND (v_status IS NULL OR o.STATUS = v_status)
+              AND (v_product_code IS NULL OR EXISTS (
+                    SELECT 1 FROM SALE_ORDER_ITEM i
+                    WHERE i.ORDER_ID = o.ORDER_ID AND i.PRODUCT_CODE = v_product_code
+              ))
+            ORDER BY o.CREATED_DATE DESC, o.ORDER_ID DESC
+            OFFSET p_offset ROWS FETCH NEXT p_limit ROWS ONLY;
     END SEARCH_ORDERS;
 
 END PKG_ORDER_SEARCH;

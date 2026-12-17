@@ -1,6 +1,7 @@
 package vn.intern.phan5.search;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 /**
  * Điều kiện tìm kiếm đơn hàng - đã khai báo sẵn.
@@ -29,6 +30,23 @@ public record OrderSearchCriteria(
      *  - page >= 0, 1 <= size <= 100
      */
     public void validate() {
-        // TODO
+        if (fromDate == null || toDate == null) {
+            throw new IllegalArgumentException("Từ ngày và đến ngày không được để trống");
+        }
+        if (fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("Từ ngày không được sau đến ngày");
+        }
+        if (toDate.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Đến ngày không được sau ngày hôm nay");
+        }
+        if (ChronoUnit.DAYS.between(fromDate, toDate) + 1 > 31) {
+            throw new IllegalArgumentException("Khoảng tìm kiếm tối đa 31 ngày");
+        }
+        if (page < 0) {
+            throw new IllegalArgumentException("Số trang phải lớn hơn hoặc bằng 0");
+        }
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException("Kích thước trang phải từ 1 đến 100");
+        }
     }
 }
